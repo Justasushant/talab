@@ -96,7 +96,7 @@ export type Event =
   | { type: "done" }
   | { type: "error"; code: string };
 
-export type StatusResponse = { ai: boolean; search: boolean; turnLimit: number };
+export type StatusResponse = { ai: boolean; search: boolean; turnLimit: number | null };
 export type Source = { url: string; title: string };
 /** Google's text is shown exactly as it came, next to its sources and search suggestions. */
 export type ResearchResponse = { text: string; sources: Source[]; suggestions: string };

@@ -25,8 +25,11 @@ const count = (name: string, fallback: number) => {
   const n = Number(raw);
   return Number.isInteger(n) && n >= 0 ? n : 0; // a typo must not mean "unlimited"
 };
-export const callLimit = () => count("SARVAM_CALL_LIMIT", 30);
-export const turnLimit = () => count("SESSION_TURN_LIMIT", 30);
+// Unlimited is opt-in. Keep counting calls so a later cap still includes this usage.
+export const callLimit = () => process.env.SARVAM_CALL_LIMIT?.trim() === "unlimited"
+  ? Infinity : count("SARVAM_CALL_LIMIT", 30);
+export const turnLimit = () => process.env.SESSION_TURN_LIMIT?.trim() === "unlimited"
+  ? null : count("SESSION_TURN_LIMIT", 30);
 const rateLimit = () => count("RATE_LIMIT_PER_MINUTE", 15);
 
 /** Two separate allowances: using up one never spends the other. */

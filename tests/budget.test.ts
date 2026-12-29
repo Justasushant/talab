@@ -5,11 +5,11 @@ import { createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { BudgetError, requireCalls, reserveCall, withinRate } from "../lib/budget.ts";
+import { BudgetError, requireCalls, reserveCall, turnLimit, withinRate } from "../lib/budget.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "talab-"));
 const env = (over: Record<string, string | undefined>) => {
-  for (const k of ["PAID_CALLS_ENABLED", "SARVAM_API_KEY", "SARVAM_CALL_LIMIT", "SARVAM_CALL_LOG", "GEMINI_API_KEY", "GEMINI_CALL_LIMIT", "GEMINI_CALL_LOG", "VERCEL", "KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "REDIS_URL", "RATE_LIMIT_PER_MINUTE"]) delete process.env[k];
+  for (const k of ["PAID_CALLS_ENABLED", "SARVAM_API_KEY", "SARVAM_CALL_LIMIT", "SESSION_TURN_LIMIT", "SARVAM_CALL_LOG", "GEMINI_API_KEY", "GEMINI_CALL_LIMIT", "GEMINI_CALL_LOG", "VERCEL", "KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "REDIS_URL", "RATE_LIMIT_PER_MINUTE"]) delete process.env[k];
   Object.assign(process.env, { PAID_CALLS_ENABLED: "true", SARVAM_API_KEY: "test", SARVAM_CALL_LOG: join(dir, "new", "calls.log"), ...over });
 };
 const refused = (reason: string) => (e: unknown) => e instanceof BudgetError && e.reason === reason;
@@ -29,6 +29,19 @@ test("limit of 3 allows one voice turn, creates the folder, and survives a resta
   for (const k of ["stt", "llm", "tts"] as const) await reserveCall(k);
   await assert.rejects(reserveCall("stt"), refused("budget"));
   assert.equal(readFileSync(process.env.SARVAM_CALL_LOG!, "utf8").trim().split("\n").length, 3); // on disk, so a restart sees it
+});
+
+test("unlimited conversations and Sarvam calls still count usage", async () => {
+  const log = join(dir, "unlimited.log");
+  writeFileSync(log, "stt\n".repeat(3000));
+  env({ SARVAM_CALL_LIMIT: "unlimited", SESSION_TURN_LIMIT: "unlimited", SARVAM_CALL_LOG: log });
+  assert.equal(turnLimit(), null);
+  await requireCalls(3);
+  await reserveCall("stt");
+  assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 3001);
+  env({ SARVAM_CALL_LIMIT: "0", SESSION_TURN_LIMIT: "0" });
+  assert.equal(turnLimit(), 0);
+  await assert.rejects(requireCalls(3), refused("budget"));
 });
 
 test("a turn that could not finish is refused before it starts", async () => {

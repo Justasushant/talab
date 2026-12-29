@@ -164,10 +164,10 @@ Steps for app time limits come from fixed links to Google's and Apple's own page
 | `GEMINI_API_KEY` | none | Web search. Server only, optional |
 | `GEMINI_MODEL` | `gemini-helium` | Model for search |
 | `PAID_CALLS_ENABLED` | off | Must be exactly `true` to allow any paid call |
-| `SARVAM_CALL_LIMIT` | 30 | Total Sarvam calls, kept across restarts. A spoken turn uses 3, a typed one 2 |
+| `SARVAM_CALL_LIMIT` | 30 | Total Sarvam calls across restarts. Set to `unlimited` to keep counting without a cap. A spoken turn usually uses 2 or 3 calls. |
 | `GEMINI_CALL_LIMIT` | 10 | Total searches |
 | `SARVAM_CALL_LOG`, `GEMINI_CALL_LOG` | `out/calls.log`, `out/gemini-calls.log` | Local counters |
-| `SESSION_TURN_LIMIT` | 30 | AI turns in one conversation. Kept by the page, so it is a courtesy, not a protection: the call limits above are |
+| `SESSION_TURN_LIMIT` | 30 | AI turns per conversation, enforced in the browser. Use `unlimited` for uninterrupted conversations. |
 | `RATE_LIMIT_PER_MINUTE` | 15 | Requests per visitor. Off Vercel, all visitors share it unless `TRUST_PROXY` is on |
 | `TRUST_PROXY` | off | Set to `true` only behind your own proxy that overwrites `X-Forwarded-For` |
 | `REDIS_URL` | none | A Redis server of your own, for hosted use: `rediss://user:password@host:6379` |

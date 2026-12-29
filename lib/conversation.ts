@@ -443,9 +443,13 @@ export class Conversation {
   /** Where the person's last sentence stands. */
   private lastSaid = () => this.state.turns.findLastIndex((t) => t.who === "user");
 
+  private atTurnLimit() {
+    const limit = this.state.server?.turnLimit;
+    return limit !== null && this.asked >= (limit ?? 0);
+  }
+
   private async send(input: Said) {
-    const limit = this.state.server?.turnLimit ?? 0;
-    if (this.asked >= limit) {
+    if (this.atTurnLimit()) {
       this.close();
       return this.set({ phase: "waiting", note: "limit" });
     }
@@ -584,7 +588,7 @@ export class Conversation {
     this.keep(turn);
     if (turn.round && this.state.phase !== "hearing") return this.roundSoon();
     if (turn.meta?.end && this.state.phase !== "hearing") return this.end();
-    if (this.asked >= (this.state.server?.turnLimit ?? 0)) {
+    if (this.atTurnLimit()) {
       this.close();
       return this.set({ phase: "waiting", note: "limit" });
     }

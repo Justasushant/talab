@@ -132,7 +132,10 @@ export function follow(text: string, before: Urge): Urge {
     urge.what = named;
   }
   if (facts.trigger !== "unknown" && facts.trigger !== "screen" && (facts.trigger !== "tea_coffee" || named || isHarmful(before.what))) urge.trigger = facts.trigger;
-  if (LEFT.test(s) || LEFT_EN.test(t)) urge.place = "away";
+  // "Dukaan se nahi hat sakta" mentions leaving, but the person is still there.
+  const stuck = cannotLeave(text) && (before.place === "shop" || AT_SHOP.test(s) || AT_SHOP_EN.test(t));
+  if (stuck) urge.place = "shop";
+  else if (LEFT.test(s) || LEFT_EN.test(t)) urge.place = "away";
   else if (AT_SHOP.test(s) || AT_SHOP_EN.test(t) || AT_SHOP_REGIONAL.test(t)) urge.place = "shop";
   else if (isHarmful(urge.what) && (NONE_HI.test(s) || NONE_EN.test(t))) urge.place = "away";
   else if (isHarmful(urge.what) && (NEAR_HI.test(s) || NEAR_EN.test(t) || NEAR_REGIONAL.test(t))) urge.place = "near";
@@ -143,8 +146,8 @@ export function follow(text: string, before: Urge): Urge {
   if (NO_GAME.test(s) && !urge.no.includes("game") && (before.said.includes("offer") || before.no.length > 0 || /^ (nahi|no|na|koi) /.test(s))) urge.no.push("game");
   Object.assign(urge, learn(text, before, named !== null));
   // Someone who cannot get up has refused every walk.
-  if (seated(urge) && !urge.no.includes("walk")) urge.no.push("walk");
-  else if (!seated(urge) && seated(before)) urge.no = urge.no.filter((x) => x !== "walk");
+  if ((stuck || seated(urge)) && !urge.no.includes("walk")) urge.no.push("walk");
+  else if (urge.place === "away" || (!seated(urge) && seated(before))) urge.no = urge.no.filter((x) => x !== "walk");
   return urge;
 }
 
@@ -385,6 +388,8 @@ export function coach(text: string, state: CoachState, lang: Lang): Coached | nu
     }
     if (game.id === "city") {
       if (wantsRiddle(text)) return riddles();
+      // A second request for distraction is a chance to help with the current round.
+      if (distract && !cityNamed && !game.check && !findCity(text)) return keep(hintCity(game, lang));
       const skip = short(text, 5) && (SKIP.test(s) || SKIP_REGIONAL.test(t));
       if (game.check) {
         if (findCity(text) === null && !short(text, 9)) return null;
@@ -454,12 +459,16 @@ export function coach(text: string, state: CoachState, lang: Lang): Coached | nu
     if (urge.place === "away") return LEFT.test(s) || LEFT_EN.test(t) ? step(coachText(lang, "away")) : step();
     return urge.place === "shop" && !state.urge.said.includes("first") ? step(coachText(lang, "first")) : step();
   }
-  if (last === "checkShop" && (YES.test(s) || YES_REGIONAL.test(t)) && short(text, 5)) return reply(coachText(lang, "walk"), "walk");
+  if (last === "checkShop" && !urge.no.includes("walk") && (YES.test(s) || YES_REGIONAL.test(t)) && short(text, 5)) return reply(coachText(lang, "walk"), "walk");
   if ((last === "shop" || last === "near" || last === "walk" || last === "checkShop") && short(text, 6) && (DONE.test(s) || (last === "checkShop" && NO.test(s)))) {
     urge.place = "away";
     return step(coachText(lang, "away"));
   }
-  if (NOW_HI.test(s) || NOW_EN.test(t)) return step(coachText(lang, "now"));
+  if (NOW_HI.test(s) || NOW_EN.test(t)) {
+    // The person asked us to choose after we offered a game.
+    if (last === "offer" && !urge.no.includes("game") && !isHeavy(text)) return start();
+    return step(coachText(lang, "now"));
+  }
   // The same urge, named again
   if (urgeNow) return step(coachText(lang, "no"));
   return null;

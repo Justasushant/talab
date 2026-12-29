@@ -55,7 +55,9 @@ test("the seven turns, in Roman and in Devanagari", () => {
     assert.equal(t[1], C.shop);
     assert.equal(t[2], `${C.once} ${C.checkShop}`);
     assert.equal(t[3], `${C.notThat} ${C.offer}`);
-    assert.equal(t[4], `${C.now} ${C.walk}`);
+    assert.equal(said[4]?.game?.id, "city", "a request for direction starts the offered game");
+    assert.equal(said[5]?.game?.id, "city", "the game continues");
+    assert.notEqual(t[4], t[5], "give a hint rather than restarting");
     assert.equal(said[5]?.game?.id, "city", "the game starts at once");
     assert.equal(t[6], `${C.slip} ${C.slipShop}`, "no shame, and a plan around the shop");
     assert.equal(said[6]?.game, null, "a slip ends the game");
@@ -89,6 +91,17 @@ test("place and refusals are remembered", () => {
   assert.equal(at.state.urge.place, "away");
   const { say } = instead({ ...at.state.urge }, true, "hinglish");
   assert.ok(!say.caption.includes("game"));
+});
+
+test("someone unable to leave the shop stays there until they say they left", () => {
+  for (const line of ["Dukaan se nahi hat sakta", "Dukaan se door nahi ja sakta", "I cannot leave the shop"]) {
+    const initial = about("zarda", { place: "shop", said: ["first", "shop"] });
+    const { said } = run([line, "Ab kya karun?", "Dukaan se door aa gaya hoon"], "hinglish", initial);
+    assert.equal(said[0]?.urge.place, "shop");
+    assert.ok(said[0]?.urge.no.includes("walk"));
+    assert.equal(said[1]?.urge.place, "shop");
+    assert.equal(said[2]?.urge.place, "away");
+  }
 });
 
 test("a slip is met without shame, and plans around what is known", () => {

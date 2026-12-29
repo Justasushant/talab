@@ -415,8 +415,9 @@ check("the seven turns by voice, with a model that would say 'le aao' every time
     seen.push(await reply(p).innerText());
   }
   if (process.env.TRANSCRIPT) console.log(JSON.stringify(seen, null, 1));
-  assert.deepEqual([seen[0], seen[1], seen[2], seen[3], seen[4], seen[6]], [`${C.first} ${T.askWhy}`, C.shop, `${C.once} ${C.checkShop}`, `${C.notThat} ${C.offer}`, `${C.now} ${C.walk}`, `${C.slip} ${C.slipShop}`]);
-  assert.match(seen[5], /^Sheher wala game!/);
+  assert.deepEqual([seen[0], seen[1], seen[2], seen[3], seen[6]], [`${C.first} ${T.askWhy}`, C.shop, `${C.once} ${C.checkShop}`, `${C.notThat} ${C.offer}`, `${C.slip} ${C.slipShop}`]);
+  assert.match(seen[4], /^Sheher wala game!/);
+  assert.match(seen[5], /^Ek hint:/);
   assert.equal(f.prompts.length, 0, "none of these seven needed the model");
   assert.equal(await now(p), "listening", "the conversation is not ended for them");
   await p.locator(".quitline a").waitFor();
@@ -432,8 +433,9 @@ check("the seven turns without the AI", async () => {
     await sleep(700);
     seen.push(await reply(p).innerText());
   }
-  assert.deepEqual([seen[0], seen[1], seen[2], seen[3], seen[4], seen[6]], [`${C.first} ${T.askWhy}`, C.shop, `${C.once} ${C.checkShop}`, `${C.notThat} ${C.offer}`, `${C.now} ${C.walk}`, `${C.slip} ${C.slipShop}`]);
-  assert.match(seen[5], /^Sheher wala game!/);
+  assert.deepEqual([seen[0], seen[1], seen[2], seen[3], seen[6]], [`${C.first} ${T.askWhy}`, C.shop, `${C.once} ${C.checkShop}`, `${C.notThat} ${C.offer}`, `${C.slip} ${C.slipShop}`]);
+  assert.match(seen[4], /^Sheher wala game!/);
+  assert.match(seen[5], /^Ek hint:/);
   assert.equal(f.calls.length, 0);
   await type(p, "Sab khatam kar dene ka mann hai");
   await view(p, "redirect");
